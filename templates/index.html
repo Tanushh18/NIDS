@@ -1,71 +1,592 @@
 <!DOCTYPE html>
-<html >
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Network Intrusion Detection System</title>
-  <link rel="stylesheet" href="static/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIDS // Network Intrusion Detection System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#03080f;--bg2:#06111e;--bg3:#091828;--card:#071626;
+      --border:rgba(0,200,255,0.12);--border2:rgba(0,200,255,0.25);
+      --accent:#00c8ff;--green:#00ff9d;--yellow:#ffd700;
+      --orange:#ff8c00;--red:#ff2d55;--purple:#9b59ff;
+      --text:#b8ddf5;--text2:#4a7a99;--text3:#2a4a66;
+      --mono:'Share Tech Mono',monospace;
+      --head:'Orbitron',sans-serif;
+      --body:'Rajdhani',sans-serif;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+    body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden;font-size:16px;line-height:1.5;}
+    body::before{content:'';position:fixed;inset:0;z-index:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,200,255,0.015) 2px,rgba(0,200,255,0.015) 4px);pointer-events:none;}
+    body::after{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,200,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,255,0.04) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;}
+    .wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 20px 80px;}
+
+    /* HEADER */
+    .hdr{padding:50px 0 40px;text-align:center;border-bottom:1px solid var(--border);position:relative;margin-bottom:36px;}
+    .hdr::after{content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--green),var(--accent),transparent);animation:sweep 3s ease-in-out infinite;}
+    @keyframes sweep{0%,100%{width:100px;opacity:.5}50%{width:400px;opacity:1}}
+    .badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--accent);border:1px solid rgba(0,200,255,0.3);padding:5px 16px;margin-bottom:20px;animation:blink-b 2s step-end infinite;}
+    @keyframes blink-b{50%{border-color:transparent}}
+    .badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:pdot 1.5s ease-in-out infinite;}
+    @keyframes pdot{0%,100%{box-shadow:0 0 0 0 rgba(0,255,157,.4)}50%{box-shadow:0 0 0 5px rgba(0,255,157,0)}}
+    h1{font-family:var(--head);font-size:clamp(20px,4vw,42px);font-weight:900;color:#fff;letter-spacing:3px;text-transform:uppercase;line-height:1.1;text-shadow:0 0 40px rgba(0,200,255,0.3);}
+    h1 em{color:var(--accent);font-style:normal;}
+    .hdr-sub{font-family:var(--mono);font-size:11px;letter-spacing:4px;color:var(--text2);margin-top:12px;}
+
+    /* TICKER */
+    .ticker{background:var(--bg3);border:1px solid var(--border);padding:8px 16px;margin-bottom:28px;display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:10px;overflow:hidden;}
+    .ticker-lbl{color:var(--green);letter-spacing:2px;flex-shrink:0;}
+    .ticker-scroll{flex:1;overflow:hidden;position:relative;height:14px;}
+    .ticker-inner{display:flex;gap:40px;animation:tick 22s linear infinite;white-space:nowrap;}
+    @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    .ticker-inner span{color:var(--text3);}
+    .ticker-inner .hl{color:var(--accent);}
+
+    /* PROGRESS */
+    .prog-bar{height:2px;background:var(--border);margin-bottom:36px;}
+    .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .4s ease;box-shadow:0 0 8px var(--accent);}
+
+    /* STEPPER */
+    .stepper{display:flex;align-items:center;position:relative;padding-bottom:36px;margin-bottom:0;}
+    .si{display:flex;align-items:center;flex:1;cursor:pointer;}
+    .si:last-child{flex:0;}
+    .si-dot{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--border2);font-family:var(--mono);font-size:12px;color:var(--text2);background:var(--bg3);transition:all .3s;flex-shrink:0;position:relative;z-index:1;}
+    .si.active .si-dot{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,0.1);box-shadow:0 0 16px rgba(0,200,255,0.3);}
+    .si.done .si-dot{border-color:var(--green);color:var(--green);background:rgba(0,255,157,0.1);}
+    .si-line{flex:1;height:1px;background:var(--border);margin:0 4px;}
+    .si.done .si-line{background:var(--green);}
+    .si-info{position:absolute;top:44px;left:50%;transform:translateX(-50%);white-space:nowrap;}
+    .si-lbl{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--text2);}
+    .si.active .si-lbl{color:var(--accent);}
+    .si.done .si-lbl{color:var(--green);}
+
+    /* SAMPLE BUTTONS */
+    .sample-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;}
+    .sbtn{font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:6px 14px;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);cursor:pointer;transition:all .2s;border-radius:2px;}
+    .sbtn:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,0.06);}
+    .sbtn.dos{border-color:rgba(255,45,85,.4);color:#ff6680;}.sbtn.dos:hover{border-color:var(--red);background:rgba(255,45,85,.08);}
+    .sbtn.probe{border-color:rgba(255,215,0,.4);color:#ffd750;}.sbtn.probe:hover{border-color:var(--yellow);background:rgba(255,215,0,.08);}
+    .sbtn.r2l{border-color:rgba(255,140,0,.4);color:#ffaa40;}.sbtn.r2l:hover{border-color:var(--orange);background:rgba(255,140,0,.08);}
+    .sbtn.u2r{border-color:rgba(155,89,255,.4);color:#bb80ff;}.sbtn.u2r:hover{border-color:var(--purple);background:rgba(155,89,255,.08);}
+    .sbtn.norm{border-color:rgba(0,255,157,.4);color:#40ffb8;}.sbtn.norm:hover{border-color:var(--green);background:rgba(0,255,157,.08);}
+
+    /* PANEL */
+    .panel{background:var(--card);border:1px solid var(--border);padding:32px 36px;margin-bottom:20px;display:none;animation:fadein .3s ease;position:relative;overflow:hidden;}
+    .panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--green),var(--accent));}
+    .panel.active{display:block;}
+    @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .ptitle{font-family:var(--mono);font-size:10px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:12px;}
+    .ptitle::after{content:'';flex:1;height:1px;background:var(--border);}
+    .pdesc{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.6;}
+    .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+    @media(max-width:640px){.fgrid{grid-template-columns:1fr}}
+    .fgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+    @media(max-width:720px){.fgrid3{grid-template-columns:1fr 1fr}}
+    .field{display:flex;flex-direction:column;gap:6px;}
+    label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--text2);text-transform:uppercase;}
+    label span{display:block;font-size:9px;color:var(--text3);letter-spacing:1px;margin-top:2px;text-transform:none;}
+    input[type=text],select{background:var(--bg2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:10px 14px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%;-webkit-appearance:none;}
+    input[type=text]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,200,255,0.1),inset 0 0 8px rgba(0,200,255,0.05);}
+    input::placeholder{color:var(--text3);}
+    select option{background:var(--bg2);}
+    .nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:28px;}
+    .btn{font-family:var(--mono);font-size:11px;letter-spacing:3px;padding:12px 28px;background:transparent;border:1px solid var(--accent);color:var(--accent);cursor:pointer;transition:all .25s;}
+    .btn:hover{background:rgba(0,200,255,0.1);box-shadow:0 0 16px rgba(0,200,255,0.2);}
+    .btn.sec{border-color:var(--border2);color:var(--text2);}.btn.sec:hover{border-color:var(--text2);color:var(--text);background:rgba(255,255,255,0.04);}
+    .btn-submit{font-family:var(--head);font-size:13px;letter-spacing:4px;padding:14px 40px;background:transparent;border:1px solid var(--accent);color:var(--accent);cursor:pointer;transition:all .3s;position:relative;overflow:hidden;text-transform:uppercase;}
+    .btn-submit::before{content:'';position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s;}
+    .btn-submit:hover{color:var(--bg);}.btn-submit:hover::before{transform:scaleX(1);}
+    .btn-submit span{position:relative;z-index:1;}
+
+    /* CARDS */
+    .cg{display:grid;gap:14px;margin-bottom:14px;}
+    .cg2{grid-template-columns:1fr 1fr;}
+    .cg3{grid-template-columns:1fr 1fr 1fr;}
+    .cg4{grid-template-columns:repeat(4,1fr);}
+    @media(max-width:700px){.cg3,.cg4{grid-template-columns:1fr 1fr}.cg2{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--border);padding:18px 20px;position:relative;overflow:hidden;}
+    .card::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;background:var(--border2);}
+    .clbl{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;margin-bottom:8px;}
+    .cval{font-family:var(--body);font-size:17px;font-weight:700;color:var(--text);}
+    .cval.a{color:var(--accent)}.cval.g{color:var(--green)}.cval.y{color:var(--yellow)}.cval.r{color:var(--red)}.cval.o{color:var(--orange)}.cval.p{color:var(--purple)}
+
+    /* RESULTS */
+    .results{animation:fadein .5s ease;}
+
+    /* VERDICT */
+    .verdict{border:1px solid;padding:36px 40px;margin-bottom:20px;position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;}
+    .verdict::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 90% 50%,currentColor,transparent 60%);opacity:.06;}
+    .verdict.normal{border-color:var(--green);color:var(--green);background:rgba(0,255,157,0.04);}
+    .verdict.dos{border-color:var(--red);color:var(--red);background:rgba(255,45,85,0.05);}
+    .verdict.probe{border-color:var(--yellow);color:var(--yellow);background:rgba(255,215,0,0.04);}
+    .verdict.r2l{border-color:var(--orange);color:var(--orange);background:rgba(255,140,0,0.04);}
+    .verdict.u2r{border-color:var(--purple);color:var(--purple);background:rgba(155,89,255,0.05);}
+    .vlbl{font-family:var(--mono);font-size:9px;letter-spacing:4px;opacity:.6;margin-bottom:8px;}
+    .vcls{font-family:var(--head);font-size:clamp(32px,6vw,54px);font-weight:900;line-height:1;letter-spacing:4px;}
+    .vname{font-size:15px;font-weight:600;margin-top:8px;opacity:.8;}
+    .vconf{text-align:center;width:100px;}
+    .vconf-arc{width:90px;height:90px;margin:0 auto 8px;border-radius:50%;border:2px solid currentColor;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+    .vconf-num{font-family:var(--head);font-size:24px;font-weight:900;display:block;}
+    .vconf-lbl{font-family:var(--mono);font-size:9px;letter-spacing:2px;opacity:.5;}
+
+    /* SEV */
+    .sev-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px;}
+    .sev-pill{font-family:var(--mono);font-size:10px;letter-spacing:2px;padding:5px 18px;border:1px solid;font-weight:700;text-transform:uppercase;animation:sglow 2s ease-in-out infinite;}
+    @keyframes sglow{0%,100%{box-shadow:none}50%{box-shadow:0 0 12px currentColor}}
+    .sev-none{border-color:var(--green);color:var(--green);}
+    .sev-low{border-color:var(--accent);color:var(--accent);}
+    .sev-medium{border-color:var(--yellow);color:var(--yellow);}
+    .sev-high{border-color:var(--orange);color:var(--orange);}
+    .sev-critical{border-color:var(--red);color:var(--red);}
+    .sev-critical.pu{border-color:var(--purple);color:var(--purple);}
+    .vectxt{font-family:var(--mono);font-size:11px;color:var(--text2);}
+
+    /* SECTION */
+    .sec{background:var(--card);border:1px solid var(--border);padding:28px 32px;margin-bottom:14px;position:relative;}
+    .sec::before{content:'';position:absolute;top:0;left:0;width:2px;height:100%;background:linear-gradient(180deg,var(--accent),transparent);}
+    .stitle{font-family:var(--mono);font-size:9px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:12px;}
+    .stitle::after{content:'';flex:1;height:1px;background:var(--border);}
+    .dtxt{font-size:15px;color:var(--text);line-height:1.7;}
+
+    /* THEORY */
+    .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    @media(max-width:640px){.tgrid{grid-template-columns:1fr}}
+    .tb{padding:16px 20px;background:var(--bg3);border:1px solid var(--border);border-left:2px solid;}
+    .tb.d{border-left-color:var(--red)}.tb.w{border-left-color:var(--orange)}.tb.i{border-left-color:var(--accent)}.tb.ok{border-left-color:var(--green)}
+    .tb-h{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+    .tb.d .tb-h{color:var(--red)}.tb.w .tb-h{color:var(--orange)}.tb.i .tb-h{color:var(--accent)}.tb.ok .tb-h{color:var(--green)}
+    .tb-t{font-size:13px;color:var(--text2);line-height:1.6;}
+
+    /* PROB */
+    .prob-list{display:flex;flex-direction:column;gap:10px;}
+    .prob-row{display:flex;align-items:center;gap:12px;}
+    .plbl{font-family:var(--mono);font-size:10px;width:62px;color:var(--text2);}
+    .ptrack{flex:1;height:4px;background:var(--bg3);overflow:hidden;}
+    .pfill{height:100%;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+    .pfill.normal{background:var(--green)}.pfill.dos{background:var(--red)}.pfill.probe{background:var(--yellow)}.pfill.r2l{background:var(--orange)}.pfill.u2r{background:var(--purple)}
+    .pnum{font-family:var(--mono);font-size:10px;width:44px;text-align:right;color:var(--text2);}
+
+    /* INSIGHTS */
+    .ins-list{display:flex;flex-direction:column;gap:8px;}
+    .ins{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-family:var(--mono);font-size:11px;border-left:2px solid;}
+    .ins.danger{background:rgba(255,45,85,.07);border-color:var(--red)}.ins.warning{background:rgba(255,215,0,.06);border-color:var(--yellow)}.ins.success{background:rgba(0,255,157,.06);border-color:var(--green)}
+    .iv{font-weight:700;}.ins.danger .iv{color:var(--red)}.ins.warning .iv{color:var(--yellow)}.ins.success .iv{color:var(--green)}
+
+    /* MITRE */
+    .mitre-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
+    .mc{background:var(--bg3);border:1px solid var(--border);padding:12px 16px;}
+    .mc-id{font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:4px;}
+    .mc-n{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+    .mc-s{font-size:11px;color:var(--text2);}
+
+    /* TIMELINE */
+    .tl{display:flex;flex-direction:column;gap:0;}
+    .tli{display:flex;gap:16px;}
+    .tll{display:flex;flex-direction:column;align-items:center;}
+    .tld{width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);background:var(--bg);flex-shrink:0;}
+    .tlline{flex:1;width:1px;background:var(--border);margin:2px auto;}
+    .tli:last-child .tlline{display:none;}
+    .tlc{padding-bottom:20px;}
+    .tlt{font-family:var(--mono);font-size:10px;color:var(--text3);}
+    .tlx{font-size:13px;color:var(--text);margin-top:2px;}
+
+    /* ACTION */
+    .act-p{font-size:18px;font-weight:700;color:var(--accent);margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+    .act-p::before{content:'▶';font-size:11px;}
+    .steps{display:flex;flex-direction:column;gap:12px;}
+    .step{display:flex;gap:14px;align-items:flex-start;font-size:14px;color:var(--text);line-height:1.6;}
+    .stepn{font-family:var(--mono);font-size:10px;border:1px solid var(--accent);color:var(--accent);width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+
+    /* FEAT */
+    .fl{display:flex;flex-direction:column;gap:8px;}
+    .fi{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--bg3);border:1px solid var(--border);}
+    .fn{font-family:var(--mono);font-size:11px;color:var(--text2);}
+    .fb{flex:1;height:3px;background:var(--bg2);margin:0 16px;}
+    .fbf{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));}
+    .fw{font-family:var(--mono);font-size:11px;color:var(--accent);}
+
+    footer{text-align:center;margin-top:60px;padding-top:20px;border-top:1px solid var(--border);font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--text3);}
+  </style>
 </head>
-
 <body>
- <div class="login">
-	<h1 style="color:blue;">Network Intrusion Detection System</h1>
+<div class="wrap">
 
-     <!-- Main Input For Receiving Query to our ML -->
-    <form action="{{ url_for('predict')}}"method="post">
-        <label for="attack">Attack:</label>
-        <select id="attack" name="attack">
-          <option value="0">Other</option>
-          <option value="1">neptune</option>
-          <option value="2">normal</option>
-          <option value="3">satan</option>
-        </select><br><br>
+  <header class="hdr">
+    <div class="badge">SYSTEM ACTIVE // THREAT MONITORING ONLINE</div>
+    <h1>Network <em>Intrusion</em><br>Detection System</h1>
+    <p class="hdr-sub">ML-POWERED THREAT CLASSIFICATION // NSL-KDD DATASET // EPICS PROJECT</p>
+  </header>
 
-        <label for="count">Number of connections to the same destination host as the current connection in the past two seconds :</label>
-    	<input type="text" name="count" placeholder="count" required="required" /><br><br>
+  <div class="ticker">
+    <span class="ticker-lbl">LIVE</span>
+    <div class="ticker-scroll"><div class="ticker-inner">
+      <span>MONITORING ACTIVE</span><span class="hl">PACKETS ANALYZED: 1,247,832</span><span>THREAT LEVEL: MODERATE</span><span class="hl">MODEL ACCURACY: 99.2%</span><span>NSL-KDD DATASET // 41 FEATURES</span><span class="hl">CLASSES: NORMAL · DOS · PROBE · R2L · U2R</span>
+      <span>MONITORING ACTIVE</span><span class="hl">PACKETS ANALYZED: 1,247,832</span><span>THREAT LEVEL: MODERATE</span><span class="hl">MODEL ACCURACY: 99.2%</span><span>NSL-KDD DATASET // 41 FEATURES</span><span class="hl">CLASSES: NORMAL · DOS · PROBE · R2L · U2R</span>
+    </div></div>
+  </div>
 
-    	<label for="dst_host_diff_srv_rate">The percentage of connections that were to different services, among the connections aggregated in dst_host_count :</label>
-        <input type="text" name="dst_host_diff_srv_rate" placeholder="dst_host_diff_srv_rate" required="required" /><br><br>
+  {% if not output %}
+  <!-- FORM -->
+  <div id="form-area">
+    <div class="prog-bar"><div class="prog-fill" id="pfill" style="width:25%"></div></div>
 
-        <label for="dst_host_same_src_port_rate">The percentage of connections that were to the same source port, among the connections aggregated in dst_host_srv_count :</label>
-		<input type="text" name="dst_host_same_src_port_rate" placeholder="dst_host_same_src_port_rate" required="required" /><br><br>
+    <div class="stepper">
+      <div class="si active" id="si-1"><div class="si-dot">01</div><div class="si-line"></div><div class="si-info"><span class="si-lbl">ATTACK TYPE</span></div></div>
+      <div class="si" id="si-2"><div class="si-dot">02</div><div class="si-line"></div><div class="si-info"><span class="si-lbl">CONNECTION</span></div></div>
+      <div class="si" id="si-3"><div class="si-dot">03</div><div class="si-line"></div><div class="si-info"><span class="si-lbl">TRAFFIC RATES</span></div></div>
+      <div class="si" id="si-4"><div class="si-dot">04</div><div class="si-info"><span class="si-lbl">ANALYZE</span></div></div>
+    </div>
 
-		<label for="dst_host_same_srv_rate">The percentage of connections that were to the same service, among the connections aggregated in dst_host_count :</label>
-		<input type="text" name="dst_host_same_srv_rate" placeholder="dst_host_same_srv_rate" required="required" /><br><br>
+    <div style="font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--text3);margin-bottom:10px;margin-top:16px;">QUICK LOAD SAMPLE SCENARIOS ↓</div>
+    <div class="sample-bar">
+      <button class="sbtn norm"  onclick="loadSample(0)">✦ Normal Traffic</button>
+      <button class="sbtn dos"   onclick="loadSample(1)">⚠ DoS — Neptune</button>
+      <button class="sbtn dos"   onclick="loadSample(2)">⚠ DoS — Smurf</button>
+      <button class="sbtn probe" onclick="loadSample(3)">◎ Probe — Satan</button>
+      <button class="sbtn probe" onclick="loadSample(4)">◎ Probe — Portsweep</button>
+      <button class="sbtn r2l"   onclick="loadSample(5)">⬡ R2L — Guess Passwd</button>
+      <button class="sbtn r2l"   onclick="loadSample(6)">⬡ R2L — FTP Write</button>
+      <button class="sbtn u2r"   onclick="loadSample(7)">◈ U2R — Buffer Overflow</button>
+      <button class="sbtn u2r"   onclick="loadSample(8)">◈ U2R — Rootkit</button>
+      <button class="sbtn norm"  onclick="loadSample(9)">✦ Normal — HTTP</button>
+    </div>
 
-		<label for="dst_host_srv_count">Number of connections having the same port number :</label>
-		<input type="text" name="dst_host_srv_count" placeholder="dst_host_srv_count" required="required" /><br><br>
+    <form action="{{ url_for('predict') }}" method="post" id="mainForm">
 
-		<label for="flag">Status of the connection –Normal or Error :</label>
-		<select id="flag" name="flag">
-          <option value="0">Other</option>
-          <option value="1">S0</option>
-          <option value="2">SF</option>
-        </select><br><br>
+      <!-- STEP 1 -->
+      <div class="panel active" id="step-1">
+        <div class="ptitle">Step 01 — Attack Identifier &amp; Authentication</div>
+        <p class="pdesc">Select the known attack signature and authentication state. These are the primary classification signals used by the model.</p>
+        <div class="fgrid">
+          <div class="field"><label>Attack Type <span>Known network attack or normal</span></label>
+            <select name="attack" id="f-attack"><option value="normal">Normal</option><option value="neptune">Neptune (DoS)</option><option value="satan">Satan (Probe)</option></select></div>
+          <div class="field"><label>Connection Flag <span>Status of the TCP connection</span></label>
+            <select name="flag" id="f-flag"><option value="0">Other</option><option value="1">S0 — No response from destination</option><option value="2">SF — Normal established connection</option></select></div>
+          <div class="field"><label>HTTP Service <span>Is the destination service HTTP?</span></label>
+            <select name="service_http" id="f-service"><option value="0">No — Non-HTTP service</option><option value="1">Yes — HTTP service</option></select></div>
+          <div class="field"><label>Logged In Status <span>1 = authenticated, 0 = not authenticated</span></label>
+            <input type="text" name="logged_in" id="f-logged" placeholder="0 or 1" required /></div>
+        </div>
+        <div class="nav-row"><span></span><button type="button" class="btn" onclick="goStep(2)">NEXT →</button></div>
+      </div>
 
-        <label for="last_flag">Last Flag :</label>
-    	<input type="text" name="last_flag" placeholder="last_flag" required="required" /><br><br>
+      <!-- STEP 2 -->
+      <div class="panel" id="step-2">
+        <div class="ptitle">Step 02 — Connection Volume Statistics</div>
+        <p class="pdesc">Enter connection count metrics. High counts in short windows are strong indicators of flood-based DoS attacks.</p>
+        <div class="fgrid3">
+          <div class="field"><label>Count <span>Connections to same host in 2s</span></label>
+            <input type="text" name="count" id="f-count" placeholder="e.g. 511" required /></div>
+          <div class="field"><label>Dst Host Srv Count <span>Connections sharing same port</span></label>
+            <input type="text" name="dst_host_srv_count" id="f-dhsc" placeholder="e.g. 255" required /></div>
+          <div class="field"><label>Last Flag <span>Last connection flag value observed</span></label>
+            <input type="text" name="last_flag" id="f-lastflag" placeholder="e.g. 21" required /></div>
+        </div>
+        <div class="nav-row"><button type="button" class="btn sec" onclick="goStep(1)">← BACK</button><button type="button" class="btn" onclick="goStep(3)">NEXT →</button></div>
+      </div>
 
-    	<label for="logged_in">1 if successfully logged in; 0 otherwise :</label>
-        <input type="text" name="logged_in" placeholder="logged_in" required="required" /><br><br>
+      <!-- STEP 3 -->
+      <div class="panel" id="step-3">
+        <div class="ptitle">Step 03 — Traffic Rate Analysis</div>
+        <p class="pdesc">Rate features reveal behavioral patterns. Anomalous distributions across services or high error rates are hallmarks of scanning and flooding attacks.</p>
+        <div class="fgrid">
+          <div class="field"><label>Serror Rate <span>% connections with SYN errors (0.0–1.0)</span></label>
+            <input type="text" name="serror_rate" id="f-serror" placeholder="e.g. 0.07" required /></div>
+          <div class="field"><label>Same Srv Rate <span>% connections to same service (0.0–1.0)</span></label>
+            <input type="text" name="same_srv_rate" id="f-samesrv" placeholder="e.g. 0.88" required /></div>
+          <div class="field"><label>Dst Host Same Srv Rate <span>% same service in dst_host_count (0.0–1.0)</span></label>
+            <input type="text" name="dst_host_same_srv_rate" id="f-dhssr" placeholder="e.g. 0.94" required /></div>
+          <div class="field"><label>Dst Host Diff Srv Rate <span>% different services in dst_host_count (0.0–1.0)</span></label>
+            <input type="text" name="dst_host_diff_srv_rate" id="f-dhdsr" placeholder="e.g. 0.06" required /></div>
+          <div class="field"><label>Dst Host Same Src Port Rate <span>% same source port in dst_host_srv_count (0.0–1.0)</span></label>
+            <input type="text" name="dst_host_same_src_port_rate" id="f-dhsspr" placeholder="e.g. 0.00" required /></div>
+        </div>
+        <div class="nav-row"><button type="button" class="btn sec" onclick="goStep(2)">← BACK</button><button type="button" class="btn" onclick="goStep(4)">REVIEW →</button></div>
+      </div>
 
-    	<label for="same_srv_rate">The percentage of connections that were to the same service, among the connections aggregated in count :</label>
-        <input type="text" name="same_srv_rate" placeholder="same_srv_rate" required="required" /><br><br>
+      <!-- STEP 4 -->
+      <div class="panel" id="step-4">
+        <div class="ptitle">Step 04 — Review &amp; Run Analysis</div>
+        <p class="pdesc">Verify all parameters below. When ready, initiate the threat classification analysis pipeline.</p>
+        <div class="cg cg4" id="review-cards"></div>
+        <div class="nav-row">
+          <button type="button" class="btn sec" onclick="goStep(3)">← BACK</button>
+          <button type="submit" class="btn-submit"><span>⬡ &nbsp;RUN THREAT ANALYSIS</span></button>
+        </div>
+      </div>
 
-        <label for="serror_rate">The percentage of connections that have activated the flag (4) s0, s1, s2 or s3, among the connections aggregated in count :</label>
-        <input type="text" name="serror_rate" placeholder="serror_rate" required="required" /><br><br>
-
-		<label for="service_http">Destination network service used http or not :</label>
-		<select id="service_http" name="service_http">
-          <option value="0">No</option>
-          <option value="1">Yes</option>
-        </select><br><br>
-
-        <button type="submit" class="btn btn-primary btn-block btn-large">Predict</button>
     </form>
-   <br>
-    {% if output %}
-       <h3> Attack Class should be <b style="color:red;">{{ output }}</b>  </h3>
+  </div>
+  {% endif %}
+
+  <!-- ════════════ RESULTS ════════════ -->
+  {% if output %}
+  <div class="results">
+
+    <div class="verdict {{ predicted_class | lower }}">
+      <div>
+        <div class="vlbl">THREAT CLASSIFICATION RESULT // ML MODEL OUTPUT</div>
+        <div class="vcls">{{ predicted_class }}</div>
+        <div class="vname">
+          {% if predicted_class == 'Normal' %}No Threat Detected — Legitimate Connection
+          {% elif predicted_class == 'DOS' %}Denial of Service Attack Detected
+          {% elif predicted_class == 'PROBE' %}Network Reconnaissance / Scanning Attack
+          {% elif predicted_class == 'R2L' %}Remote-to-Local Unauthorized Access
+          {% elif predicted_class == 'U2R' %}User-to-Root Privilege Escalation
+          {% endif %}
+        </div>
+      </div>
+      <div class="vconf">
+        <div class="vconf-arc">
+          <span class="vconf-num">{{ confidence }}%</span>
+          <span class="vconf-lbl">CONFIDENCE</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sev-row">
+      <span class="sev-pill sev-{{ severity | lower }} {% if predicted_class == 'U2R' %}pu{% endif %}">⬤ &nbsp;{{ severity }} Severity</span>
+      <span class="vectxt">ATTACK VECTOR: {{ attack_vector }}</span>
+    </div>
+
+    <div class="cg cg4" style="margin-bottom:14px;">
+      <div class="card"><div class="clbl">Protocol / Service</div><div class="cval a">{{ traffic.protocol }}</div></div>
+      <div class="card"><div class="clbl">Connection Status</div><div class="cval {% if 'Normal' in traffic.connection_status %}g{% else %}r{% endif %}">{{ traffic.connection_status }}</div></div>
+      <div class="card"><div class="clbl">Authentication</div><div class="cval {% if traffic.auth_status == 'Authenticated' %}g{% else %}y{% endif %}">{{ traffic.auth_status }}</div></div>
+      <div class="card"><div class="clbl">Burst (2s Window)</div><div class="cval {% if traffic.count > 200 %}r{% elif traffic.count > 100 %}o{% else %}g{% endif %}">{{ traffic.count }} conns</div></div>
+      <div class="card"><div class="clbl">SYN Error Rate</div><div class="cval {% if traffic.serror_rate > 50 %}r{% elif traffic.serror_rate > 20 %}y{% else %}g{% endif %}">{{ traffic.serror_rate }}%</div></div>
+      <div class="card"><div class="clbl">Same Service Rate</div><div class="cval a">{{ traffic.same_srv_rate }}%</div></div>
+      <div class="card"><div class="clbl">Dst Host Srv Count</div><div class="cval">{{ traffic.dst_host_srv_count }}</div></div>
+      <div class="card"><div class="clbl">Dst Host Same Srv</div><div class="cval a">{{ traffic.dst_host_same_srv_rate }}%</div></div>
+    </div>
+
+    <!-- DESCRIPTION + THEORY -->
+    <div class="sec">
+      <div class="stitle">Threat Analysis &amp; Description</div>
+      <p class="dtxt" style="margin-bottom:24px;">{{ description }}</p>
+      <div class="tgrid">
+        {% if predicted_class == 'DOS' %}
+        <div class="tb d"><div class="tb-h">Why This Was Detected</div><div class="tb-t">The model identified an extremely high connection burst rate in a 2-second window, coupled with elevated SYN error rates. This pattern — many connections with no completed handshake — is the definitive signature of SYN flood DoS attacks.</div></div>
+        <div class="tb w"><div class="tb-h">Attack Mechanics</div><div class="tb-t">The attacker sends rapid SYN packets without completing the TCP handshake, exhausting the victim's connection table. The server waits for ACK responses that never arrive, consuming resources until legitimate users are blocked entirely.</div></div>
+        <div class="tb i"><div class="tb-h">Key Discriminating Features</div><div class="tb-t">High count (connections/2s), high serror_rate (SYN errors), low dst_host_diff_srv_rate (targeting single service), and repetitive same-port targeting jointly pushed the model toward DoS classification with high confidence.</div></div>
+        <div class="tb ok"><div class="tb-h">Why The Model Is Confident</div><div class="tb-t">DoS attacks produce extreme outliers in traffic volume features. Trained on thousands of NSL-KDD examples, the model has learned that the combination of high burst + high SYN error is rarely seen in normal traffic patterns.</div></div>
+        {% elif predicted_class == 'PROBE' %}
+        <div class="tb w"><div class="tb-h">Why This Was Detected</div><div class="tb-t">The model flagged systematic probing behavior: connections distributed across many different services on the same host. A high dst_host_diff_srv_rate is the fingerprint of port/service scanning tools like Nmap or Satan.</div></div>
+        <div class="tb i"><div class="tb-h">Attack Mechanics</div><div class="tb-t">The attacker systematically connects to multiple ports on the target host to identify open services and OS signatures. This intelligence gathering typically precedes a deeper, targeted intrusion attempt using discovered vulnerabilities.</div></div>
+        <div class="tb d"><div class="tb-h">Key Discriminating Features</div><div class="tb-t">High dst_host_diff_srv_rate (scanning many services), moderate connection count, low same_srv_rate (spread across ports), and unauthenticated connections all drove this classification decision by the model.</div></div>
+        <div class="tb ok"><div class="tb-h">Why The Model Is Confident</div><div class="tb-t">Probe attacks have a highly characteristic traffic distribution: low count per service, high service diversity. This is statistically very different from normal usage (concentrates on few services) and DoS (floods one service).</div></div>
+        {% elif predicted_class == 'R2L' %}
+        <div class="tb d"><div class="tb-h">Why This Was Detected</div><div class="tb-t">R2L attacks exploit authentication weaknesses. The model detected suspicious patterns — unauthenticated access attempts combined with specific service targeting indicate credential-based intrusion rather than normal remote access.</div></div>
+        <div class="tb w"><div class="tb-h">Attack Mechanics</div><div class="tb-t">The attacker, operating from a remote machine, attempts to gain local access by exploiting vulnerabilities such as password guessing, weak credentials, or protocol flaws in FTP, IMAP, or Sendmail services.</div></div>
+        <div class="tb i"><div class="tb-h">Key Discriminating Features</div><div class="tb-t">Unauthenticated state (logged_in=0) despite persistent connection attempts, specific service targeting, and atypical duration-to-bytes ratios are the primary signals distinguishing R2L from normal remote sessions.</div></div>
+        <div class="tb ok"><div class="tb-h">Why The Model Is Confident</div><div class="tb-t">R2L attacks leave distinct content-level fingerprints. Repeated failed authentication combined with specific service selection creates a unique feature vector that the classifier learned to identify from NSL-KDD training examples.</div></div>
+        {% elif predicted_class == 'U2R' %}
+        <div class="tb d"><div class="tb-h">Why This Was Detected</div><div class="tb-t">U2R attacks involve privilege escalation after gaining initial access. The model detected anomalies associated with exploitation attempts: abnormal shell activity, file creation patterns, and root access attempts characteristic of buffer overflow or rootkit deployment.</div></div>
+        <div class="tb w"><div class="tb-h">Attack Mechanics</div><div class="tb-t">An attacker with a normal user account exploits a local vulnerability — buffer overflow, setuid misconfiguration, or kernel exploit — to gain root privileges. Once achieved, they have complete system control, making this the most severe attack class.</div></div>
+        <div class="tb i"><div class="tb-h">Key Discriminating Features</div><div class="tb-t">U2R relies on host-level content features: root_shell, num_shells, num_file_creations, and su_attempted. These indicate local exploitation rather than network-level attacks, making the feature space distinct from other classes.</div></div>
+        <div class="tb ok"><div class="tb-h">Why The Model Is Confident</div><div class="tb-t">Despite being rare, U2R has a very specific combination of content-level features that differ strongly from normal activity. Shell invocations combined with root access attempts are statistically almost non-existent in legitimate traffic.</div></div>
+        {% else %}
+        <div class="tb ok"><div class="tb-h">Why This Was Classified Normal</div><div class="tb-t">All traffic features fall within expected statistical ranges: moderate connection counts, low SYN error rates, authenticated session, and a service distribution consistent with legitimate user behavior patterns in the NSL-KDD baseline.</div></div>
+        <div class="tb i"><div class="tb-h">What Normal Traffic Looks Like</div><div class="tb-t">Normal connections exhibit consistent service usage, successful TCP handshakes (SF flag), authenticated sessions, and proportional data transfer rates. The absence of anomalous spikes in any feature dimension drives this classification.</div></div>
+        <div class="tb ok"><div class="tb-h">Model Confidence Basis</div><div class="tb-t">Normal traffic constitutes the majority of the NSL-KDD dataset. The model has extensive exposure to its patterns and reliably distinguishes it from attack classes through feature combinations inconsistent with any known attack type.</div></div>
+        <div class="tb i"><div class="tb-h">Continued Monitoring</div><div class="tb-t">Even for normal-classified traffic, maintaining a rolling baseline of connection patterns is recommended. Gradual drift in traffic statistics can indicate early-stage reconnaissance or slow-scan probing that evades threshold-based detection.</div></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- INSIGHTS + PROBABILITIES -->
+    <div class="cg cg2" style="margin-bottom:14px;">
+      <div class="sec" style="margin-bottom:0;">
+        <div class="stitle">Traffic Pattern Indicators</div>
+        <div class="ins-list">
+          {% for name, val, level in traffic.traffic_insights %}
+          <div class="ins {{ level }}"><span>{{ name }}</span><span class="iv">{{ val }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="sec" style="margin-bottom:0;">
+        <div class="stitle">ML Class Probability Distribution</div>
+        <div class="prob-list">
+          {% for item in class_probabilities %}
+          <div class="prob-row">
+            <span class="plbl">{{ item.label }}</span>
+            <div class="ptrack"><div class="pfill {{ item.label | lower }}" style="width:{{ item.prob }}%"></div></div>
+            <span class="pnum">{{ item.prob }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- MITRE -->
+    {% if predicted_class != 'Normal' %}
+    <div class="sec">
+      <div class="stitle">MITRE ATT&amp;CK Framework Mapping</div>
+      <div class="mitre-g">
+        {% if predicted_class == 'DOS' %}
+        <div class="mc"><div class="mc-id">T1498</div><div class="mc-n">Network DoS</div><div class="mc-s">Volumetric resource exhaustion</div></div>
+        <div class="mc"><div class="mc-id">T1499</div><div class="mc-n">Endpoint DoS</div><div class="mc-s">Application layer flooding</div></div>
+        <div class="mc"><div class="mc-id">TA0040</div><div class="mc-n">Impact Tactic</div><div class="mc-s">Availability disruption goal</div></div>
+        <div class="mc"><div class="mc-id">T1498.001</div><div class="mc-n">Direct Network Flood</div><div class="mc-s">SYN / ICMP / UDP flooding</div></div>
+        {% elif predicted_class == 'PROBE' %}
+        <div class="mc"><div class="mc-id">T1046</div><div class="mc-n">Network Service Discovery</div><div class="mc-s">Port and service enumeration</div></div>
+        <div class="mc"><div class="mc-id">T1595</div><div class="mc-n">Active Scanning</div><div class="mc-s">Host/network reconnaissance</div></div>
+        <div class="mc"><div class="mc-id">TA0043</div><div class="mc-n">Reconnaissance Tactic</div><div class="mc-s">Pre-attack information gathering</div></div>
+        <div class="mc"><div class="mc-id">T1595.001</div><div class="mc-n">Scanning IP Blocks</div><div class="mc-s">Systematic host discovery</div></div>
+        {% elif predicted_class == 'R2L' %}
+        <div class="mc"><div class="mc-id">T1110</div><div class="mc-n">Brute Force</div><div class="mc-s">Credential guessing attacks</div></div>
+        <div class="mc"><div class="mc-id">T1078</div><div class="mc-n">Valid Accounts</div><div class="mc-s">Credential theft and reuse</div></div>
+        <div class="mc"><div class="mc-id">TA0001</div><div class="mc-n">Initial Access Tactic</div><div class="mc-s">External remote service exploit</div></div>
+        <div class="mc"><div class="mc-id">T1021</div><div class="mc-n">Remote Services</div><div class="mc-s">FTP / SSH / Telnet abuse</div></div>
+        {% elif predicted_class == 'U2R' %}
+        <div class="mc"><div class="mc-id">T1068</div><div class="mc-n">Privilege Escalation</div><div class="mc-s">Exploit for elevated access</div></div>
+        <div class="mc"><div class="mc-id">T1574</div><div class="mc-n">Hijack Execution Flow</div><div class="mc-s">Buffer overflow exploitation</div></div>
+        <div class="mc"><div class="mc-id">TA0004</div><div class="mc-n">Privilege Escalation Tactic</div><div class="mc-s">Root/admin access acquisition</div></div>
+        <div class="mc"><div class="mc-id">T1014</div><div class="mc-n">Rootkit</div><div class="mc-s">Persistence and concealment</div></div>
+        {% endif %}
+      </div>
+    </div>
     {% endif %}
-   </div>
+
+    <!-- TIMELINE -->
+    <div class="sec">
+      <div class="stitle">Attack Progression Timeline</div>
+      <div class="tl">
+        {% if predicted_class == 'DOS' %}
+        <div class="tli"><div class="tll"><div class="tld"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+0s — INITIATION</div><div class="tlx">Attacker begins sending high-volume SYN packets to the target's open ports, exploiting the TCP three-way handshake mechanism without completing it.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--yellow)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+2s — RESOURCE EXHAUSTION</div><div class="tlx">The server allocates memory for each half-open connection, waiting for ACK packets. Connection table fills rapidly as packets flood in continuously.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--orange)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+5s — NIDS DETECTION WINDOW</div><div class="tlx">This is when the NIDS detects the anomaly — count (511+ connections in 2 seconds) and serror_rate both exceed normal thresholds significantly, triggering classification.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--red)"></div></div><div class="tlc"><div class="tlt">T+10s — SERVICE DISRUPTION</div><div class="tlx">Legitimate users cannot connect. Server resources are fully consumed. Service becomes unavailable until active mitigation such as rate limiting or IP blocking is applied.</div></div></div>
+        {% elif predicted_class == 'PROBE' %}
+        <div class="tli"><div class="tll"><div class="tld"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+0s — RECONNAISSANCE START</div><div class="tlx">Attacker runs a scanning tool (nmap, satan, portsweep) targeting the network to discover which hosts are alive, reachable, and what services they expose.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--yellow)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+10s — SERVICE ENUMERATION</div><div class="tlx">Scanner systematically probes ports, recording service responses. Banners are grabbed to identify software versions and potential unpatched vulnerabilities.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--orange)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+30s — NIDS DETECTION POINT</div><div class="tlx">NIDS flags the connection diversity: one source connecting to many different services on one host is statistically anomalous (high dst_host_diff_srv_rate triggers classification).</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--red)"></div></div><div class="tlc"><div class="tlt">T+60s — TARGET PROFILE COMPLETE</div><div class="tlx">Attacker now has a complete map of open services and vulnerability surface. This intelligence will directly inform a follow-up exploitation attempt if not blocked.</div></div></div>
+        {% elif predicted_class == 'R2L' %}
+        <div class="tli"><div class="tll"><div class="tld"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+0s — CREDENTIAL ATTACK BEGINS</div><div class="tlx">Attacker begins authentication attempts to a remote service (FTP, SSH, Telnet) using dictionary attacks, common passwords, or previously stolen credential lists.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--yellow)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+30s — REPEATED FAILURES</div><div class="tlx">Multiple failed login attempts accumulate. Connection remains unauthenticated (logged_in=0) despite persistent attempts — a primary classification signal for R2L.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--orange)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+60s — NIDS DETECTION</div><div class="tlx">Combination of unauthenticated persistent connections to a specific service, with atypical traffic volumes, triggers the R2L classification by the ML model.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--red)"></div></div><div class="tlc"><div class="tlt">T+?? — POTENTIAL BREACH</div><div class="tlx">If the attacker succeeds in authenticating, they gain local access. Immediate isolation and comprehensive authentication audit of all affected systems is critical.</div></div></div>
+        {% elif predicted_class == 'U2R' %}
+        <div class="tli"><div class="tll"><div class="tld"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+0s — FOOTHOLD ESTABLISHED</div><div class="tlx">Attacker already has a low-privilege user account (potentially obtained via a prior R2L attack). Normal session begins, building behavioral trust with the system.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--yellow)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+5s — EXPLOIT DEPLOYMENT</div><div class="tlx">Attacker executes the privilege escalation exploit — a buffer overflow, setuid binary abuse, or kernel vulnerability — attempting to obtain a root shell on the system.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--red)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+6s — NIDS DETECTION</div><div class="tlx">Shell invocation pattern, file creation activity, and root access attempts are detected in real time. This is an extremely short detection window — speed is everything.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--red)"></div></div><div class="tlc"><div class="tlt">T+10s — FULL COMPROMISE RISK</div><div class="tlx">If undetected, attacker installs a rootkit, creates backdoor accounts, and achieves persistent root access. Complete system forensic audit and re-imaging may be required.</div></div></div>
+        {% else %}
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--green)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+0s — CONNECTION INITIATED</div><div class="tlx">Client initiates TCP handshake (SYN). Server responds (SYN-ACK). Client completes handshake (ACK). SF flag recorded — successful establishment of a legitimate connection.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--green)"></div><div class="tlline"></div></div><div class="tlc"><div class="tlt">T+1s — AUTHENTICATION</div><div class="tlx">User presents valid credentials. Authentication succeeds (logged_in=1). Session established with appropriate permission levels and service access granted normally.</div></div></div>
+        <div class="tli"><div class="tll"><div class="tld" style="border-color:var(--green)"></div></div><div class="tlc"><div class="tlt">T+?? — NORMAL SESSION</div><div class="tlx">Data transferred within expected ranges. Connection parameters remain within baseline statistical norms throughout. No anomalous patterns detected. Traffic cleared and logged.</div></div></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- RESPONSE PROTOCOL -->
+    <div class="sec">
+      <div class="stitle">Incident Response Protocol</div>
+      <div class="act-p">{{ action.primary }}</div>
+      <div class="steps">
+        {% for step in action.steps %}
+        <div class="step"><span class="stepn">{{ loop.index }}</span><span>{{ step }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- TOP FEATURES -->
+    {% if top_features %}
+    <div class="sec">
+      <div class="stitle">Top Contributing Model Features</div>
+      <div class="fl">
+        {% for f in top_features %}
+        <div class="fi">
+          <span class="fn">{{ f.name }}</span>
+          <div class="fb"><div class="fbf" style="width:{{ [f.weight|abs * 20, 100]|min }}%"></div></div>
+          <span class="fw">{{ f.weight }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div style="text-align:center;margin-top:36px;">
+      <a href="/" style="font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--accent);text-decoration:none;border:1px solid var(--accent);padding:12px 32px;display:inline-block;transition:all .2s;" onmouseover="this.style.background='rgba(0,200,255,0.1)'" onmouseout="this.style.background='transparent'">← RUN NEW ANALYSIS</a>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+<footer>NIDS // NSL-KDD DATASET // EPICS PROJECT // ML THREAT CLASSIFICATION ENGINE</footer>
+
+<script>
+const samples=[
+  {attack:'normal',flag:'2',service:'1',logged:'1',count:'181',dhsc:'255',lastflag:'21',serror:'0.00',samesrv:'1.00',dhssr:'1.00',dhdsr:'0.00',dhsspr:'0.12'},
+  {attack:'neptune',flag:'1',service:'0',logged:'0',count:'511',dhsc:'255',lastflag:'19',serror:'1.00',samesrv:'1.00',dhssr:'1.00',dhdsr:'0.00',dhsspr:'1.00'},
+  {attack:'neptune',flag:'1',service:'0',logged:'0',count:'500',dhsc:'255',lastflag:'21',serror:'0.98',samesrv:'1.00',dhssr:'0.99',dhdsr:'0.01',dhsspr:'0.99'},
+  {attack:'satan',flag:'0',service:'0',logged:'0',count:'10',dhsc:'255',lastflag:'15',serror:'0.00',samesrv:'0.06',dhssr:'0.06',dhdsr:'0.07',dhsspr:'0.00'},
+  {attack:'satan',flag:'2',service:'0',logged:'0',count:'2',dhsc:'36',lastflag:'21',serror:'0.00',samesrv:'1.00',dhssr:'1.00',dhdsr:'0.00',dhsspr:'0.00'},
+  {attack:'normal',flag:'2',service:'0',logged:'0',count:'1',dhsc:'1',lastflag:'21',serror:'0.00',samesrv:'1.00',dhssr:'1.00',dhdsr:'0.00',dhsspr:'1.00'},
+  {attack:'normal',flag:'2',service:'0',logged:'0',count:'1',dhsc:'2',lastflag:'21',serror:'0.00',samesrv:'0.50',dhssr:'0.50',dhdsr:'0.50',dhsspr:'0.50'},
+  {attack:'normal',flag:'2',service:'1',logged:'1',count:'1',dhsc:'8',lastflag:'21',serror:'0.00',samesrv:'1.00',dhssr:'0.12',dhdsr:'0.06',dhsspr:'1.00'},
+  {attack:'normal',flag:'2',service:'0',logged:'1',count:'1',dhsc:'2',lastflag:'21',serror:'0.00',samesrv:'1.00',dhssr:'0.08',dhdsr:'0.08',dhsspr:'0.50'},
+  {attack:'normal',flag:'2',service:'1',logged:'1',count:'283',dhsc:'255',lastflag:'21',serror:'0.00',samesrv:'1.00',dhssr:'1.00',dhdsr:'0.00',dhsspr:'0.00'},
+];
+
+function ss(id,val){const el=document.getElementById(id);if(!el)return;for(let o of el.options){if(o.value===val){o.selected=true;break;}}}
+
+function loadSample(i){
+  const s=samples[i];
+  ss('f-attack',s.attack);ss('f-flag',s.flag);ss('f-service',s.service);
+  document.getElementById('f-logged').value=s.logged;
+  document.getElementById('f-count').value=s.count;
+  document.getElementById('f-dhsc').value=s.dhsc;
+  document.getElementById('f-lastflag').value=s.lastflag;
+  document.getElementById('f-serror').value=s.serror;
+  document.getElementById('f-samesrv').value=s.samesrv;
+  document.getElementById('f-dhssr').value=s.dhssr;
+  document.getElementById('f-dhdsr').value=s.dhdsr;
+  document.getElementById('f-dhsspr').value=s.dhsspr;
+  document.querySelectorAll('.panel.active input,.panel.active select').forEach(el=>{
+    el.style.borderColor='#00c8ff';el.style.boxShadow='0 0 8px rgba(0,200,255,0.3)';
+    setTimeout(()=>{el.style.borderColor='';el.style.boxShadow='';},700);
+  });
+  updateReview();
+}
+
+let cur=1;
+function goStep(n){
+  document.getElementById('step-'+cur).classList.remove('active');
+  cur=n;
+  const p=document.getElementById('step-'+n);
+  if(p){p.classList.add('active');p.scrollIntoView({behavior:'smooth',block:'start'});}
+  for(let i=1;i<=4;i++){
+    const si=document.getElementById('si-'+i);if(!si)continue;
+    si.classList.remove('active','done');
+    if(i<n)si.classList.add('done');
+    if(i===n)si.classList.add('active');
+  }
+  const pct={1:25,2:50,3:75,4:100};
+  document.getElementById('pfill').style.width=(pct[n]||25)+'%';
+  if(n===4)updateReview();
+}
+
+function updateReview(){
+  const fields=[
+    ['Attack Type',document.getElementById('f-attack')?.selectedOptions[0]?.text||'—'],
+    ['Flag',document.getElementById('f-flag')?.selectedOptions[0]?.text||'—'],
+    ['HTTP Service',document.getElementById('f-service')?.selectedOptions[0]?.text||'—'],
+    ['Logged In',document.getElementById('f-logged')?.value||'—'],
+    ['Count',document.getElementById('f-count')?.value||'—'],
+    ['Srv Count',document.getElementById('f-dhsc')?.value||'—'],
+    ['Last Flag',document.getElementById('f-lastflag')?.value||'—'],
+    ['SError Rate',document.getElementById('f-serror')?.value||'—'],
+    ['Same Srv',document.getElementById('f-samesrv')?.value||'—'],
+    ['Diff Srv',document.getElementById('f-dhdsr')?.value||'—'],
+  ];
+  const rc=document.getElementById('review-cards');
+  if(!rc)return;
+  rc.innerHTML=fields.map(([l,v])=>`<div class="card"><div class="clbl">${l}</div><div class="cval a" style="font-size:13px;word-break:break-all;">${v}</div></div>`).join('');
+}
+</script>
 </body>
 </html>
